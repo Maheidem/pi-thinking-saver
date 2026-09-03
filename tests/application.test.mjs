@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { createContextManagement } from "./application.js";
+import { safeKey } from "./archive/store.js";
 import { dispatchCtxCommand, applyPanelSetting } from "./commands.js";
 
 const CONFIG_DIR = join(homedir(), ".pi", "agent", "context-saver");
@@ -97,17 +98,38 @@ const legacyRecall = app.recall({ path: legacyFile }, obs("app-arch"));
 check("legacy absolute path inside root recalls", legacyRecall.text === "legacy sandbox body");
 check("legacy recall is labelled unverified", legacyRecall.details.integrity === "legacy-unverified");
 
-// Symlink escape from the root is denied even when the target exists.
+// Path recall scope (tightened 2026-09-03 for cross-session containment):
+// own session directory, the shared legacy/ tree, and root-level flat
+// `sandbox-*.txt` upstream journals. Everything else fails closed, including
+// symlinks, with one uniform error code so nothing leaks what exists.
 const linkDir = join(CONFIG_DIR, "escapes");
 mkdirSync(linkDir, { recursive: true, mode: 0o700 });
-const linkPath = join(linkDir, "escape.txt");
+const scopedDir = join(CONFIG_DIR, "sessions", safeKey("app-arch"));
+mkdirSync(scopedDir, { recursive: true, mode: 0o700 });
+const ownTarget = join(scopedDir, "own-body.txt");
+writeFileSync(ownTarget, "own session body", { mode: 0o600 });
+const ownSymlink = join(scopedDir, "own-link.txt");
 try {
-  symlinkSync(legacyFile, linkPath);
+  rmSync(ownSymlink, { force: true });
+  symlinkSync(ownTarget, ownSymlink);
 } catch {
-  /* pre-existing */
+  /* ignore */
 }
-const viaLink = app.recall({ path: linkPath }, obs("app-arch"));
-check("in-root symlink to in-root file still recalls", viaLink.text === "legacy sandbox body");
+const viaOwnLink = app.recall({ path: ownSymlink }, obs("app-arch"));
+check("symlink inside the caller's own session scope recalls", viaOwnLink.text === "own session body", viaOwnLink.text);
+const rootFlat = join(CONFIG_DIR, "sandbox-bash-1754000000001.txt");
+writeFileSync(rootFlat, "flat journal body", { mode: 0o600 });
+check("root-level flat upstream journal recalls", app.recall({ path: rootFlat }, obs("app-arch")).text === "flat journal body");
+const deniedPaths = [join(linkDir, "escape.txt"), join(CONFIG_DIR, "config.json"), join(CONFIG_DIR, "stats.json"), join(CONFIG_DIR, "access.log")];
+const allDenied = deniedPaths.every((p) => {
+  try {
+    app.recall({ path: p }, obs("app-arch"));
+    return false;
+  } catch (error) {
+    return /archive_access_denied/.test(String(error));
+  }
+});
+check("arbitrary subdirectory and operational files are denied with one code", allDenied);
 const outsideLink = join(linkDir, "outside.txt");
 try {
   rmSync(outsideLink, { force: true });
@@ -119,7 +141,7 @@ let outsideDenied = false;
 try {
   app.recall({ path: outsideLink }, obs("app-arch"));
 } catch (error) {
-  outsideDenied = /archive_access_denied/.test(String(error.message));
+  outsideDenied = /archive_access_denied/.test(String(error));
 }
 check("symlink escaping the root is denied", outsideDenied);
 

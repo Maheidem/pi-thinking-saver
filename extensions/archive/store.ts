@@ -102,11 +102,30 @@ export class ArchiveStore {
   }
   private readRecordFile(record: ArchiveRecord, sessionId: string) { return this.secureRead(this.dir(sessionId), resolve(this.dir(sessionId), record.relativePath)); }
   /**
-   * Legacy path recall (upstream embedded absolute sandbox paths in its
-   * pointers). The candidate is anchored at the archive root so a relative
-   * `../..` payload can never resolve against the process working directory,
-   * and every escape attempt fails closed.
+   * Path recall for pointers that embed a sandbox path (upstream behaviour).
+   *
+   * Resolution is session-scoped: a caller may only read inside its own session
+   * directory, or the shared `legacy/` tree that upstream wrote before this
+   * extension existed. Anchoring at the archive root alone let one session read
+   * another session's archived output and root-level operational files
+   * (`config.json`, `stats.json`, `access.log`) through this entry point, which
+   * takes no session id of its own — a cross-session confidentiality leak.
+   * Everything else fails closed with the same stable code, so no oracle for
+   * file existence or layout is exposed.
    */
-  readLegacy(path: string) { return this.secureRead(this.root, resolve(this.root, path)); }
+  readLegacy(sessionId: string, path: string) {
+    const sessionDir = resolve(this.dir(sessionId));
+    const legacyDir = resolve(join(this.root, "legacy"));
+    const rootDir = resolve(this.root);
+    const candidate = resolve(this.root, path);
+    if (candidate === sessionDir || candidate.startsWith(sessionDir + sep)) return this.secureRead(sessionDir, candidate);
+    if (candidate === legacyDir || candidate.startsWith(legacyDir + sep)) return this.secureRead(legacyDir, candidate);
+    // Upstream wrote flat `sandbox-*.txt` journals directly in the config
+    // directory, so those stay recallable. Nothing else at root level is
+    // readable through this session-bearing entry point: no other session's
+    // archives, no config.json / stats.json / access.log.
+    if (dirname(candidate) === rootDir && /^sandbox-.*\.txt$/.test(basename(candidate))) return this.secureRead(rootDir, candidate);
+    throw new ArchiveError("archive_access_denied", "Path unavailable or outside the archive root");
+  }
   resetEpoch(sessionId: string) { return this.withManifestLock(sessionId, () => { const m = this.load(sessionId); m.retirementEpoch++; m.retiredSourceIdentities = []; m.toolFrontierRevision++; m.updatedAt = new Date().toISOString(); atomicJson(this.manifestPath(sessionId), m, this.inject); return m.retirementEpoch; }); }
 }

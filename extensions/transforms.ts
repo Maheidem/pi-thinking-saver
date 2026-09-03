@@ -355,14 +355,18 @@ export function softTrimToolResults(messages: CtxMessage[], deps: SoftDeps): Ctx
     all.push({ index: i, id: m.toolCallId, name: m.toolName || "tool", text, bytes: Buffer.byteLength(text), isError: !!m.isError, hasMedia: Array.isArray(m.content) && m.content.some(b => (b as { type?: string }).type === "image") });
   }
   const retired = new Set(manifest.retiredSourceIdentities);
+  const byIdentity = new Map(manifest.records.map(r => [r.sourceIdentity, r]));
   const selected = selectSoftCandidates(all, { ...settings.soft, excluded: settings.excludedTools }, pressure, retired, sid, lineageId);
   const chosen = [...selected.baseline, ...selected.fresh]; if (!chosen.length) return null;
   let changed = false, bytesNew = 0;
   for (const c of chosen) {
     const identity = sourceIdentity(sid, lineageId, c);
     try {
-      let record = manifest.records.find(r => r.sourceIdentity === identity);
-      if (!record) { record = store.put({ sessionId: sid, lineageId, kind: "tool_result", sourceIdentity: identity, content: c.text, toolCallId: c.id, toolName: c.name, messageIndexHint: c.index }); manifest = store.load(sid); bytesNew += c.bytes; }
+      let record = byIdentity.get(identity);
+      // `store.put()` persists and returns the record, so the local index is
+      // updated in place instead of re-reading the manifest from disk per
+      // candidate (the old `store.load()` sat inside this loop).
+      if (!record) { record = store.put({ sessionId: sid, lineageId, kind: "tool_result", sourceIdentity: identity, content: c.text, toolCallId: c.id, toolName: c.name, messageIndexHint: c.index }); byIdentity.set(identity, record); bytesNew += c.bytes; }
       messages[c.index].content = [{ type: "text", text: pointer(record, c.text) }]; changed = true;
     } catch (error) { log(`[archive] archive_write_failed: ${String(error)}\n`); }
   }

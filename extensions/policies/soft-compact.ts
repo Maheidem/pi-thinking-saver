@@ -4,10 +4,21 @@ export interface SoftPolicy { enabled: boolean; atPercent: number; keepToolResul
 export function sourceIdentity(sessionId: string, lineageId: string | undefined, c: ToolCandidate) { return `tool:${sessionId}:${lineageId ?? "root"}:${c.id ?? "missing"}:${sha256(c.text)}`; }
 export function selectSoftCandidates(all: ToolCandidate[], policy: SoftPolicy, pressure: number | null, retired: Set<string>, sessionId: string, lineageId?: string) {
   const protectedIndexes = new Set(all.slice(-Math.max(1, policy.keepToolResults)).map(c => c.index));
+  // Split the retired index once instead of scanning it per candidate: the
+  // suffix-tolerant match used to be `[...retired].some(startsWith)`, which
+  // was O(candidates x retired) and dominated transform cost in long sessions
+  // (p95 6.03 ms at 1,200 retired identities). Identity is
+  // `tool:session:lineage:toolCallId:sha`, so a stored entry that carries an
+  // extra field is the same source at block level; keying on the first five
+  // fields reproduces that match in O(1) without text scanning.
+  const core = (identity: string) => identity.split(":").slice(0, 5).join(":");
+  const retiredCores = new Set<string>();
+  for (const entry of retired) retiredCores.add(core(entry));
+  const isRetired = (identity: string) => retiredCores.has(core(identity));
   const baseline: ToolCandidate[] = []; const fresh: ToolCandidate[] = [];
   for (const c of all) {
     const identity = sourceIdentity(sessionId, lineageId, c);
-    if (retired.has(identity) || [...retired].some(x => x.startsWith(`${identity}:`))) { baseline.push(c); continue; }
+    if (isRetired(identity)) { baseline.push(c); continue; }
     if (protectedIndexes.has(c.index) || c.isError || c.hasMedia || policy.excluded.has(c.name.toLowerCase()) || c.bytes < policy.minBytes) continue;
     fresh.push(c);
   }

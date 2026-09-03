@@ -17,11 +17,11 @@ const compactPointer=pointer(r,input.content);
 assert.match(compactPointer,/Preserved-Content-Head: head\nArchive-ID: .*\nSHA256: [\s\S]*\nPreserved-Content-Tail: tail$/);
 assert(compactPointer.indexOf("Preserved-Content-Tail") > compactPointer.indexOf("Recall:"),"decisive tail content must remain the pointer's most recent context");
 assert.throws(()=>store.getById("B",r.archiveId),e=>e instanceof ArchiveError&&e.code==="archive_not_found");
-const outside=join(root,"..","ctx-secret"); writeFileSync(outside,"secret"); assert.throws(()=>store.readLegacy(outside),e=>e.code==="archive_access_denied");
-const link=join(root,"escape"); symlinkSync(outside,link); assert.throws(()=>store.readLegacy(link),e=>e.code==="archive_access_denied");
+const outside=join(root,"..","ctx-secret"); writeFileSync(outside,"secret"); assert.throws(()=>store.readLegacy("sess-a", outside),e=>e.code==="archive_access_denied");
+const link=join(root,"escape"); symlinkSync(outside,link); assert.throws(()=>store.readLegacy("sess-a", link),e=>e.code==="archive_access_denied");
 // A symlinked intermediate directory and a swapped target must both fail closed.
-const nestedOutside=join(root,"..","ctx-outside-dir"); mkdirSync(nestedOutside,{recursive:true}); writeFileSync(join(nestedOutside,"body"),"secret"); symlinkSync(nestedOutside,join(root,"linked-dir")); assert.throws(()=>store.readLegacy(join(root,"linked-dir","body")),e=>e.code==="archive_access_denied");
-const swap=join(root,"swap"); writeFileSync(swap,"inside"); renameSync(swap,`${swap}.old`); symlinkSync(outside,swap); assert.throws(()=>store.readLegacy(swap),e=>e.code==="archive_access_denied"); rmSync(swap); renameSync(`${swap}.old`,swap);
+const nestedOutside=join(root,"..","ctx-outside-dir"); mkdirSync(nestedOutside,{recursive:true}); writeFileSync(join(nestedOutside,"body"),"secret"); symlinkSync(nestedOutside,join(root,"linked-dir")); assert.throws(()=>store.readLegacy("sess-a", join(root,"linked-dir","body")),e=>e.code==="archive_access_denied");
+const swap=join(root,"swap"); writeFileSync(swap,"inside"); renameSync(swap,`${swap}.old`); symlinkSync(outside,swap); assert.throws(()=>store.readLegacy("sess-a", swap),e=>e.code==="archive_access_denied"); rmSync(swap); renameSync(`${swap}.old`,swap);
 const candidates=[0,1,2,3].map(index=>({index,id:String(index),name:"bash",text:`r${index}`,bytes:10,isError:false,hasMedia:false}));
 const policy={enabled:true,atPercent:50,keepToolResults:2,batchBytes:10,minBytes:1,excluded:new Set()};
 let s=selectSoftCandidates(candidates,policy,80,new Set(),"A"); assert.deepEqual(s.fresh.map(x=>x.index),[0,1]);

@@ -407,6 +407,16 @@ This baseline does **not** verify the new requirements. It proves only that the 
 - Remaining risk: no fair live A/B exists yet; retention quota appears inert for single-epoch archives; `ctx_read_sandbox` path recall is root-scoped rather than session-scoped; profile matching for `desktop`/`qwen3.8-27b` names and the O(n·retired) scan with `store.load()` inside the loop are open P1 work
 - Status changes: R-2 Verified → Open; R-5 Verified → Open; P0-1 and the permission half of FR-005 fixed in code
 
+### 2026-09-03 — Audit P1 remediation: containment scope, selection cost, profile visibility, retention semantics
+
+- Findings addressed: audit P1 cross-session path recall, P1 selection cost (`store.load()` in loop, O(candidates x retired) scan), P1 silently-off profile matching, P1 inert byte quota; audit report `final-independent-audit-2026-09-03-refactor.md`
+- Requirements changed/implemented: FR-021/FR-022 path recall is now session-scoped; FR-012 selection cost reduced; FR-031 profile resolution reports why retirement is off; FR-023 retention semantics documented rather than weakened
+- Evidence: `tests/lineage.test.mjs` grew to 30 assertions covering session-scoped path recall (own session and the flat upstream `sandbox-*.txt` journals still recall; other sessions' archives, `config.json`, `stats.json`, `access.log` and arbitrary subdirectories denied with one uniform code and no existence oracle), retention semantics (quota reclaims oldest-first across epochs, never overrides current-epoch protection), and profile resolution (`desktop` -> `experimental` + warning + preserve, `llamacpp` -> `validated` + pace, remote -> `unknown`). `tests/application.test.mjs` rewritten to the new containment contract (36 assertions). Full suite exit 0: panel 32, soft-compact 34, extension 15, application 36, lineage 30, engagement-envelope 16, plus context-v1 and module-boundaries; typecheck clean; pack unchanged at 19 files with LICENSE
+- Consequence: the byte quota deliberately cannot reclaim inside a live retirement epoch, because every archived record is tracked as retired and a deleted record still pointed at by a live pointer would be an unrecoverable integrity failure. This is documented in `extensions/archive/retention.ts` and reported as an operator-visible limitation (advance the epoch or lower `maxAgeDays`) instead of being "fixed" by trading a stronger invariant for a weaker one
+- Migration impact: `ArchiveStore.readLegacy(path)` became `readLegacy(sessionId, path)` (internal API, no public surface change); pointers whose paths sit in non-legacy subdirectories of the config directory no longer recall and must be re-read by archive id
+- Remaining risk: P0-2 fair live A/B still outstanding (R-2/R-5 remain Open); manifest lock timeout without owner reclaim and the 0600 chmod of pre-existing 0644 artifacts in live homes are untouched follow-ups
+- Status changes: audit P1 items for recall scope, selection cost and profile visibility closed; quota behaviour reclassified as documented design
+
 ## 8. Change log template
 
 For each implementation pull request append:

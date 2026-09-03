@@ -286,7 +286,7 @@ export function createContextManagement() {
         const sid = obs.sessionId;
         const found = params.archive_id
           ? store.getById(sid, params.archive_id)
-          : { record: undefined, content: store.readLegacy(params.path ?? "") };
+          : { record: undefined, content: store.readLegacy(sid, params.path ?? "") };
         const slice = boundedRecall(found.content, params.offset, params.limit);
         const suffix = slice.capped ? "\n[output capped; continue with nextOffset]" : "";
         return {

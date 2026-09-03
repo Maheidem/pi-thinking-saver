@@ -21,9 +21,23 @@ export const PROFILES: LocalReasoningProfile[] = [
 export function resolveProfile(model?: ModelDescriptor): ResolvedProfile {
   if (!model) return { state: "unknown", fallback: "preserve-thinking", reason: "No active model descriptor" };
   const server = `${model.provider ?? ""} ${model.baseUrl ?? ""}`.toLowerCase();
-  const family = server.includes("omlx") ? "omlx" : server.includes("llama") || server.includes("llama.cpp") ? "llama.cpp" : undefined;
+  const family = server.includes("omlx") ? "omlx" : server.includes("llama") ? "llama.cpp" : undefined;
   const profile = PROFILES.find(p => p.serverFamily === family && p.api === model.api && p.modelPattern.test(model.id ?? ""));
-  if (!profile) return { state: "unknown", fallback: "preserve-thinking", reason: "No matching validated local server/model/API/template profile" };
+  if (!profile) {
+    // A provider named after a machine rather than a server family (for example
+    // "desktop" pointing at a llama.cpp box) used to fall through to `unknown`
+    // with no signal at all, leaving thinking retirement silently off. When the
+    // model class matches a validated profile and the endpoint is a private
+    // local host, report `experimental` so operator logs show why the headline
+    // mechanism is inactive; behaviour stays preserve-thinking.
+    const host = (model.baseUrl ?? "").toLowerCase();
+    const localHost = /\/\/(127\.0\.0\.1|localhost|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+    const modelMatchesValidated = PROFILES.some(p => p.validated && p.api === model.api && p.modelPattern.test(model.id ?? ""));
+    if (localHost && modelMatchesValidated) {
+      return { state: "experimental", profile: PROFILES[PROFILES.length - 1], warning: `Local endpoint "${model.provider ?? host}" does not name a server family (expected "omlx" or "llama.cpp"); model ${model.id ?? "?"} matches a validated profile, so thinking is preserved. Set the provider name or baseUrl to include the family to enable retirement.` };
+    }
+    return { state: "unknown", fallback: "preserve-thinking", reason: "No matching validated local server/model/API/template profile" };
+  }
   if (!profile.validated) return { state: "experimental", profile, warning: `Profile ${profile.id} lacks checked-in provider evidence; preserving thinking in auto mode` };
   return { state: "validated", profile };
 }
