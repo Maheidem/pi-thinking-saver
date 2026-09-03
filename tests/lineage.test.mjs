@@ -108,6 +108,17 @@ const ctxFor = (sm) => ({ sessionManager: sm, getContextUsage: () => undefined, 
   check("legacy tree stays readable (upstream compatibility)", store.readLegacy("sess-mine", join(root, "legacy", "old.log")) === "legacy-body");
   check("flat upstream sandbox journals stay readable", store.readLegacy("sess-mine", join(root, "sandbox-bash-1754000000000.txt")) === "flat upstream journal");
 
+  // Thinking journals are flat at root and the offload tombstone points at
+  // them: the owning session must recover its own, never another's.
+  writeFileSync(join(root, "thinking-sess-mine.md"), "# thinking\n\nmy reasoning\n", { mode: 0o600 });
+  writeFileSync(join(root, "thinking-sess-other.md"), "OTHER SESSION REASONING\n", { mode: 0o600 });
+  let ownThinking = false;
+  try { ownThinking = store.readLegacy("sess-mine", join(root, "thinking-sess-mine.md")).includes("my reasoning"); } catch { ownThinking = false; }
+  check("own thinking journal is recallable (tombstone promise holds)", ownThinking);
+  let otherThinkingDenied = false;
+  try { store.readLegacy("sess-mine", join(root, "thinking-sess-other.md")); } catch (e) { otherThinkingDenied = e.code === "archive_access_denied"; }
+  check("another session's thinking journal is denied", otherThinkingDenied);
+
   const otherRel = store.load("sess-other").records[0].relativePath;
   const denials = [
     join(root, "sessions", "sess-other", otherRel),

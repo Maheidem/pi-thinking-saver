@@ -121,10 +121,15 @@ export class ArchiveStore {
     if (candidate === sessionDir || candidate.startsWith(sessionDir + sep)) return this.secureRead(sessionDir, candidate);
     if (candidate === legacyDir || candidate.startsWith(legacyDir + sep)) return this.secureRead(legacyDir, candidate);
     // Upstream wrote flat `sandbox-*.txt` journals directly in the config
-    // directory, so those stay recallable. Nothing else at root level is
-    // readable through this session-bearing entry point: no other session's
-    // archives, no config.json / stats.json / access.log.
-    if (dirname(candidate) === rootDir && /^sandbox-.*\.txt$/.test(basename(candidate))) return this.secureRead(rootDir, candidate);
+    // directory, so those stay recallable. Thinking journals are flat too
+    // (`thinking-<sessionId>.md`) and the offload tombstone points at them, so
+    // a session must be able to read its OWN — but never another session's.
+    // Nothing else at root level is readable through this entry point.
+    if (dirname(candidate) === rootDir) {
+      const name = basename(candidate);
+      if (/^sandbox-.*\.txt$/.test(name)) return this.secureRead(rootDir, candidate);
+      if (name === `thinking-${basename(sessionId)}.md`) return this.secureRead(rootDir, candidate);
+    }
     throw new ArchiveError("archive_access_denied", "Path unavailable or outside the archive root");
   }
   resetEpoch(sessionId: string) { return this.withManifestLock(sessionId, () => { const m = this.load(sessionId); m.retirementEpoch++; m.retiredSourceIdentities = []; m.toolFrontierRevision++; m.updatedAt = new Date().toISOString(); atomicJson(this.manifestPath(sessionId), m, this.inject); return m.retirementEpoch; }); }
