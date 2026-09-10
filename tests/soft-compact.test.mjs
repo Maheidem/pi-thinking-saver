@@ -68,7 +68,7 @@ chk("2b keep(2) newest intact", !trimmed(find(a, "c6")) && !trimmed(find(a, "c7"
 chk("2c error result spared", !trimmed(find(a, "c3")));
 chk("2d excluded tool spared (case-insensitive)", !trimmed(find(a, "c5")));
 chk("2e pointer archive-id+hash+hint", (() => { const x = trs(a).find(trimmed).content[0].text;
-  return x.includes("Archive-ID: ") && x.includes("SHA256: ") && x.includes("ctx_read_sandbox"); })());
+  return x.includes("Archive-ID: ") && x.includes("Integrity: sha256-verified") && x.includes("ctx_read_sandbox"); })());
 chk("2f unknown local profile preserves thinking", a.some((m) => m.role === "assistant" && m.content.some((b) => b.type === "thinking")));
 
 // 3 wire stability

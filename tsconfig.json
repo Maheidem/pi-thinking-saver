@@ -5,8 +5,9 @@
     "moduleResolution": "Bundler",
     "skipLibCheck": true,
     "strict": false,
+    "strictNullChecks": true,
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["extensions/**/*.ts"]
+  "include": ["extensions/**/*.ts", "ui/**/*.ts", "version.ts"]
 }

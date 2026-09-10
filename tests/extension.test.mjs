@@ -43,7 +43,12 @@ function makeCtx(script) {
       custom(factory, options) {
         optionsSeen = options;
         return new Promise((resolve) => {
-          const component = factory({ requestRender() { renderCount++; } }, theme, {}, resolve);
+          const keybindings = {
+            matches: (data, action) =>
+              ({ "tui.select.cancel": data === "\x1b", "tui.select.up": data === "\x1b[A", "tui.select.down": data === "\x1b[B", "tui.select.confirm": data === "\r" })[action] ?? false,
+            getKeys: () => [],
+          };
+          const component = factory({ requestRender() { renderCount++; } }, theme, keybindings, resolve);
           component.focused = true;
           script(component);
         });
@@ -106,8 +111,8 @@ check("only /ctx is registered", Object.keys(commands).length === 1 && !!command
 
 {
   const h = makeCtx((component) => {
-    component.handleInput("e");
-    component.handleInput("a");
+    for (let i = 0; i < 6; i++) component.handleInput("\x1b[B"); // move to the excluded-tools add row
+    component.handleInput("\r");
     type(component, "WebFetch");
     component.handleInput("\r");
     component.handleInput("q");

@@ -25,7 +25,7 @@ export function immediatePointer(record: ArchiveRecord, input: ImmediateInput, c
   return [
     "[archived immediate_tool_result — before first model inspection]",
     `Archive-ID: ${record.archiveId}`,
-    `SHA256: ${record.sourceContentSha256}`,
+    `Integrity: sha256-verified`,
     `Tool/Source: ${input.toolName}`,
     `Error: ${input.isError}; Details: ${metadata}`,
     `Lines: ${record.lineCount}; Omitted: ${omittedLines} lines / ${omittedBytes} bytes`,

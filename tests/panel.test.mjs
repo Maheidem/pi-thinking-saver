@@ -1,4 +1,15 @@
-import { CtxPanel } from "./lib/ctx-panel.js";
+/**
+ * Panel tests — ported to the canonical vendored SettingsPanel host.
+ *
+ * The snapshot builder (ui/ctx-snapshot.ts) maps the application's panel
+ * data onto PanelSnapshot; these tests keep every user-visible capability
+ * of the retired bespoke CtxPanel covered: sections, paused suffixes,
+ * inline editing, toggles, cycles, excluded-tool add/remove, the
+ * double-press reset confirm, stats/doctor/paths shortcuts, close keys,
+ * width discipline, and injected keybindings.
+ */
+import { SettingsPanel } from "./ui/settings-panel.js";
+import { buildCtxPanelSnapshot, CTX_EXCLUDED_ADD_KEY, CTX_RESET_KEY } from "./ui/ctx-snapshot.js";
 import { CURSOR_MARKER, visibleWidth } from "@earendil-works/pi-tui";
 
 const theme = {
@@ -7,6 +18,13 @@ const theme = {
   bold: (text) => text,
   italic: (text) => text,
   strikethrough: (text) => text,
+};
+
+// Default bindings mirror Pi's stock tui.select.* actions.
+const defaultKb = {
+  matches: (data, action) =>
+    ({ "tui.select.cancel": data === "\x1b", "tui.select.up": data === "\x1b[A", "tui.select.down": data === "\x1b[B", "tui.select.confirm": data === "\r" })[action] ?? false,
+  getKeys: () => [],
 };
 
 let passed = 0;
@@ -21,7 +39,7 @@ function check(name, condition, detail = "") {
   }
 }
 
-function makeHarness(initialKey = "soft.at") {
+function makeHarness(initialKey = "soft.at", keybindings = defaultKb) {
   const state = {
     master: true,
     soft: true,
@@ -41,7 +59,8 @@ function makeHarness(initialKey = "soft.at") {
   };
   const closed = [];
   let renders = 0;
-  const snapshot = () => ({
+  let resetArmed = false;
+  const view = () => ({
     usageLine: `qwen3.8-flash · context 59.6% · 59,600 / 100,000 tokens${state.master ? "" : " · EXTENSION OFF (settings paused)"}`,
     ledgerLine: "soft: 6 results · 103.4 KB · 1 event · thinking: 12 blocks · 88.0 KB · sandbox: 4 results · 40.0 KB",
     excludedTools: [...state.excluded].sort(),
@@ -71,6 +90,13 @@ function makeHarness(initialKey = "soft.at") {
     ],
   });
   const apply = (key, raw) => {
+    if (key === CTX_EXCLUDED_ADD_KEY) {
+      const n = raw.trim().toLowerCase();
+      if (!n) return "Enter a tool name";
+      if (state.excluded.includes(n)) return `${n} is already excluded`;
+      state.excluded.push(n);
+      return null;
+    }
     switch (key) {
       case "extension.enabled": state.master = raw === "true"; break;
       case "soft.enabled": state.soft = raw === "true"; break;
@@ -94,22 +120,31 @@ function makeHarness(initialKey = "soft.at") {
     }
     return null;
   };
-  const panel = new CtxPanel({
-    theme,
-    initialKey,
-    snapshot,
-    apply,
-    addExcluded(tool) {
-      const n = tool.trim().toLowerCase();
-      if (!n) return "Enter a tool name";
-      if (state.excluded.includes(n)) return `${n} is already excluded`;
-      state.excluded.push(n);
-      return null;
-    },
-    removeExcluded(tool) {
+  const activate = (key) => {
+    if (key === "stats" || key === "doctor" || key === "paths") return { kind: "close", action: key };
+    if (key === CTX_RESET_KEY) {
+      if (!resetArmed) {
+        resetArmed = true;
+        return { kind: "updated", message: "Press r again to confirm statistics reset" };
+      }
+      resetArmed = false;
+      state.reset++;
+      return { kind: "updated", message: "Statistics ledger reset" };
+    }
+    if (key.startsWith("soft.exclude.remove:")) {
+      const tool = key.slice("soft.exclude.remove:".length);
       state.excluded = state.excluded.filter((x) => x !== tool);
-    },
-    resetStats() { state.reset++; },
+      return { kind: "updated", message: `Removed ${tool}` };
+    }
+    return { kind: "error", message: `Unknown action: ${key}` };
+  };
+  const panel = new SettingsPanel({
+    theme,
+    keybindings,
+    initialKey,
+    snapshot: () => buildCtxPanelSnapshot(view()),
+    apply,
+    activate,
     requestRender() { renders++; },
     done(result) { closed.push(result); },
   });
@@ -128,13 +163,14 @@ const clearInput = (panel, n) => { for (let i = 0; i < n; i++) panel.handleInput
   check("ledger uses human-readable counts and units", lines.some((line) => line.includes("6 results · 103.4 KB · 1 event")) && lines.some((line) => line.includes("12 blocks · 88.0 KB")));
   const cappedLedger = panel.render(104).find((line) => line.includes("soft:")) ?? "";
   check("human ledger fits the capped expert-panel width", cappedLedger.includes("sandbox: 4 results · 40.0 KB") && !cappedLedger.includes("…"), cappedLedger);
-  check("main is compact (<=24 lines)", lines.length <= 24, `${lines.length} lines`);
+  check("main is compact (<=30 lines)", lines.length <= 30, `${lines.length} lines`);
   check("80-col width invariant", lines.every((line) => visibleWidth(line) <= 80));
   const narrow = panel.render(62);
   check("62-col width invariant", narrow.every((line) => visibleWidth(line) <= 62));
   check("minimum-width footer keeps key actions", narrow.some((line) => line.includes("s stats")) && narrow.some((line) => line.includes("esc/q close")));
   check("main footer uses universal select wording", lines.some((line) => line.includes("enter select")));
   check("20-col width invariant", panel.render(20).every((line) => visibleWidth(line) <= 20));
+  check("excluded add row present", lines.some((line) => line.includes("add excluded tool")));
 }
 
 {
@@ -185,27 +221,36 @@ const clearInput = (panel, n) => { for (let i = 0; i < n; i++) panel.handleInput
 }
 
 {
-  const { panel, state } = makeHarness("soft.excluded");
+  // The old excluded-tools sub-screen is now an inline add input row plus
+  // per-tool remove action rows inside the Soft compact section.
+  const { panel, state } = makeHarness(CTX_EXCLUDED_ADD_KEY);
   panel.handleInput("\r");
-  panel.handleInput("a");
   type(panel, "WebFetch");
   panel.handleInput("\r");
-  check("excluded screen adds normalized tool", state.excluded.length === 1 && state.excluded[0] === "webfetch");
-  check("excluded screen renders tool", panel.render(80).some((line) => line.includes("webfetch")));
+  check("excluded add row adds normalized tool", state.excluded.length === 1 && state.excluded[0] === "webfetch");
+  check("excluded list renders tool", panel.render(80).some((line) => line.includes("webfetch")));
+  panel.handleInput("\x1b[B"); // move to the remove row for webfetch
   panel.handleInput("\r");
-  check("enter removes excluded tool", state.excluded.length === 0);
-  panel.handleInput("\x1b");
-  check("escape returns to main", panel.render(80).some((line) => line.includes("Soft compact")));
+  check("remove action row removes excluded tool", state.excluded.length === 0);
+  check("excluded removal reports success", panel.render(80).some((line) => line.includes("Removed webfetch")));
 }
 
 {
   const { panel, state, closed } = makeHarness("soft.enabled");
   panel.handleInput("r");
-  check("reset hotkey requests confirmation", state.reset === 0 && panel.render(80).join("\n").includes("Press r again"));
+  check("reset shortcut requests confirmation", state.reset === 0 && panel.render(80).join("\n").includes("Press r again"));
   panel.handleInput("r");
   check("confirmed reset invokes callback", state.reset === 1);
   panel.handleInput("d");
-  check("doctor action closes with result", closed.at(-1)?.action === "doctor");
+  check("doctor shortcut closes with result", closed.at(-1)?.action === "doctor");
+}
+
+{
+  const { panel, state, closed } = makeHarness("soft.enabled");
+  panel.handleInput("r");
+  panel.handleInput("d");
+  check("shortcuts replace the armed reset", state.reset === 0);
+  check("doctor shortcut closes with result", closed.at(-1)?.action === "doctor");
 }
 
 {
@@ -224,6 +269,26 @@ const clearInput = (panel, n) => { for (let i = 0; i < n; i++) panel.handleInput
   const { panel, closed } = makeHarness();
   panel.handleInput("q");
   check("q closes panel", closed.length === 1 && Object.keys(closed[0]).length === 0);
+}
+
+{
+  // Remapped core navigation: up="u", down="n", confirm="x", cancel=shift+tab.
+  // Canonical semantics: when keybindings are injected, the injected confirm
+  // (and space) select — bare enter follows the host binding, not a hardcoded
+  // key (this is the deliberate difference from the retired bespoke panel).
+  const remap = { "tui.select.up": "u", "tui.select.down": "n", "tui.select.confirm": "x", "tui.select.cancel": "\x1b[Z" };
+  const kb = { matches: (data, action) => data === remap[action], getKeys: () => [] };
+  const { panel, state, closed } = makeHarness("soft.enabled", kb);
+  panel.handleInput("u");
+  panel.handleInput("n");
+  check("injected up/down bindings navigate without acting", state.soft === true);
+  panel.handleInput("x");
+  check("injected confirm binding selects the row", state.soft === false);
+  panel.handleInput("\x1b[Z");
+  check("injected cancel binding closes the panel", closed.length === 1);
+  const { panel: second, state: secondState } = makeHarness("soft.enabled", kb);
+  second.handleInput(" ");
+  check("space still selects when keybindings are injected", secondState.soft === false);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

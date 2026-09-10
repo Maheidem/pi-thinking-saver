@@ -8,10 +8,35 @@
 import { existsSync, readdirSync } from "fs";
 import { join } from "path";
 import type { ModelDescriptor } from "./providers/profiles.ts";
-import type { CtxPanelSection } from "./lib/ctx-panel.ts";
 import { CONFIG_DIR, CONFIG_FILE, LOG_FILE, STATS_FILE, resolveThinkingMode, type Settings } from "./config.ts";
 import { formatSize, formatPanelCount, formatPanelSize } from "./transforms.ts";
+import { thinkingSaverVersion } from "../version.ts";
 import type { RuntimeState } from "./state.ts";
+
+/** Panel row/section data types produced by reports.ts (`panelSections`,
+ * `panelSnapshot`) and consumed by the snapshot builder in ui/ctx-snapshot.ts. */
+export type CtxPanelRowKind = "toggle" | "input" | "cycle" | "screen";
+export type CtxPanelValueStyle = "accent" | "success" | "warning" | "muted" | "text";
+
+export interface CtxPanelRow {
+  key: string;
+  label: string;
+  value: string;
+  valueStyle?: CtxPanelValueStyle;
+  kind: CtxPanelRowKind;
+  /** Canonical value used for editing/toggling/cycling. */
+  rawValue?: string;
+  inputHint?: string;
+  choices?: string[];
+}
+
+export interface CtxPanelSection {
+  title: string;
+  rows: CtxPanelRow[];
+}
+
+/** Loaded-version provenance line: the running copy is fixed at session start. */
+const VERSION_LINE = `version: v${thinkingSaverVersion()} (loaded at session start; /reload picks up newer installs)`;
 
 export interface UsageObservation {
   percent?: number;
@@ -33,7 +58,7 @@ export function statsReport(settings: Settings, state: RuntimeState): string {
   const lines: string[] = [
     "📊 Thinking Saver Statistics",
     "",
-    `Status: ${settings.enabled ? "✅" : "❌"} | Thinking pruning: ${settings.thinking.enabled ? `✅ keep last ${settings.thinking.keepTurns} turn(s), batch ≥ ${formatSize(settings.thinking.clearAtLeastBytes)}` : "❌"}`,
+    `Status: ${settings.enabled ? "✅" : "❌"} | Thinking pruning: ${settings.thinking.enabled ? `✅ keep last ${settings.thinking.keepTurns} turn(s), batch ≥ ${formatSize(settings.thinking.clearAtLeastBytes)}` : "off"}`,
     `Thresholds: general ${formatSize(settings.immediate.generalThresholdBytes)}, read ${formatSize(settings.immediate.readThresholdBytes)}`,
     `Sessions: ${stats.sessions} | Heavy calls: ${stats.totalCalls}`,
     "",
@@ -81,7 +106,7 @@ export function doctorReport(settings: Settings, state: RuntimeState, ctx: Repor
     `Tool journals: ${files.filter((f) => f.startsWith("tools-")).length}`,
     `Sandbox files: ${files.filter((f) => f.startsWith("sandbox-")).length}`,
   ];
-  return "🔍 Thinking Saver Diagnostics\n\n" + checks.join("\n");
+  return "🔍 Thinking Saver Diagnostics\n\n" + [VERSION_LINE, ...checks].join("\n");
 }
 
 export function pathsReport(ctx: ReportContext): string {
@@ -100,6 +125,7 @@ export function statusReport(settings: Settings, state: RuntimeState, ctx: Repor
   const percent = typeof ctx.usage?.percent === "number" ? `${ctx.usage.percent.toFixed(1)}%` : "unknown";
   return [
     "Context Saver",
+    VERSION_LINE,
     `Extension: ${settings.enabled ? "enabled" : "disabled"} | context: ${percent}`,
     `Soft compact: ${settings.soft.enabled ? "on" : "off"} @ ≥${settings.soft.atPercent}% | keep ${settings.soft.keepToolResults} | batch ${formatSize(settings.soft.batchBytes)} | min ${formatSize(settings.soft.minBytes)}`,
     `Thinking: ${settings.thinking.enabled ? "on" : "off"} | mode ${settings.thinking.mode} → ${resolveThinkingMode(settings, ctx.model)} | keep ${settings.thinking.keepTurns} | batch ${formatSize(settings.thinking.clearAtLeastBytes)}`,
@@ -288,7 +314,7 @@ export function panelSnapshot(settings: Settings, state: RuntimeState, ctx: Repo
     0,
   );
   return {
-    usageLine: `${ctx.model?.id ?? "no model"} · context ${percent}${tokenPair}${settings.enabled ? "" : " · EXTENSION OFF (settings paused)"}`,
+    usageLine: `${ctx.model?.id ?? "no model"} · context ${percent}${tokenPair} · v${thinkingSaverVersion()}${settings.enabled ? "" : " · EXTENSION OFF (settings paused)"}`,
     ledgerLine: `soft: ${formatPanelCount(state.stats.softTrimResults, "result")} · ${formatPanelSize(state.stats.softTrimBytes)} · ${formatPanelCount(state.stats.softTrimEvents, "event")} · thinking: ${formatPanelCount(state.stats.thinkingBlocksPruned, "block")} · ${formatPanelSize(state.stats.thinkingBytesPruned)} · sandbox: ${formatPanelCount(sandboxed, "result")} · ${formatPanelSize(sandboxSaved)}`,
     sections: panelSections(settings, ctx),
     excludedTools: [...settings.excludedTools].sort(),
@@ -321,9 +347,10 @@ export const CTX_HELP = [
   "  /ctx status|stats|doctor|paths|export",
   "  /ctx cleanup [apply confirm]    preview/apply retention",
   "  /ctx rollback confirm          restore config.json.bak",
-  "  /ctx on|off|reset",
+  "  /ctx reset confirm             reset statistics (destructive)",
+  "  /ctx on|off",
   "  /ctx epoch-reset confirm       start a new wire epoch (headless confirmation)",
   "  /ctx soft <status|on|off|at|keep|batch|min|exclude|journal> ...",
   "  /ctx thinking <status|on|off|keep|batch|mode|journal> ...",
-  "  /ctx sandbox <general|read> <size>",
+  "  /ctx sandbox <on|off|general|read> ...",
 ].join("\n");

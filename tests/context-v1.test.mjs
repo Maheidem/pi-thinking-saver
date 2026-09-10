@@ -14,7 +14,7 @@ const root=mkdtempSync(join(tmpdir(),"ctx-v1-")); const store=new ArchiveStore(r
 const input={sessionId:"A",kind:"tool_result",sourceIdentity:"tool:A:root:id",content:"head\nmiddle\ntail",toolCallId:"id",toolName:"bash"};
 const r=store.put(input); assert.equal(store.getById("A",r.archiveId).content,input.content); assert.equal(store.put(input).archiveId,r.archiveId); assert.equal(statSync(join(root,"sessions")).mode&0o077,0);
 const compactPointer=pointer(r,input.content);
-assert.match(compactPointer,/Preserved-Content-Head: head\nArchive-ID: .*\nSHA256: [\s\S]*\nPreserved-Content-Tail: tail$/);
+assert.match(compactPointer,/Preserved-Content-Head: head\nArchive-ID: .*\nIntegrity: sha256-verified[\s\S]*\nPreserved-Content-Tail: tail$/);
 assert(compactPointer.indexOf("Preserved-Content-Tail") > compactPointer.indexOf("Recall:"),"decisive tail content must remain the pointer's most recent context");
 assert.throws(()=>store.getById("B",r.archiveId),e=>e instanceof ArchiveError&&e.code==="archive_not_found");
 const outside=join(root,"..","ctx-secret"); writeFileSync(outside,"secret"); assert.throws(()=>store.readLegacy("sess-a", outside),e=>e.code==="archive_access_denied");

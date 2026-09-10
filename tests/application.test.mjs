@@ -162,6 +162,26 @@ const epochConfirmed = dispatchCtxCommand("epoch-reset confirm", target, "print"
 check("confirmed epoch reset reports the new epoch", /Wire epoch reset to \d+/.test(epochConfirmed[0].text), epochConfirmed[0].text);
 const rollbackUnconfirmed = dispatchCtxCommand("rollback", target, "print");
 check("rollback requires confirm", rollbackUnconfirmed[0].level === "warning");
+const resetUnconfirmed = dispatchCtxCommand("reset", target, "print");
+check(
+  "reset without confirm changes nothing and explains itself",
+  resetUnconfirmed[0].level === "warning" && /\/ctx reset confirm/.test(resetUnconfirmed[0].text),
+  resetUnconfirmed[0].text,
+);
+const resetConfirmed = dispatchCtxCommand("reset confirm", target, "print");
+check("confirmed reset reports statistics reset", /Statistics reset/.test(resetConfirmed[0].text), resetConfirmed[0].text);
+const statusLine = dispatchCtxCommand("status", target, "print")[0].text;
+check(
+  "status carries the loaded-version provenance line",
+  /version: v\d+\.\d+\.\d+ \(loaded at session start; \/reload picks up newer installs\)/.test(statusLine),
+  statusLine,
+);
+target.settings.thinking.enabled = false;
+check(
+  "stats renders the thinking-pruning disabled state as the word off",
+  /Thinking pruning: off/.test(target.statsText()) && !/Thinking pruning: ❌/.test(target.statsText()),
+  target.statsText(),
+);
 
 // --- panel edits persist --------------------------------------------------
 app.settings.soft.atPercent = 70;

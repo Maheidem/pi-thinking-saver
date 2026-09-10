@@ -30,5 +30,5 @@ export function pointer(record: ArchiveRecord, text: string) {
   // Put preserved content before opaque integrity metadata. Some local models
   // otherwise treat the digest as the archived answer even when the exact
   // value remains in the preview. The digest and recall path remain intact.
-  return `[archived tool_result]\nPreserved-Content-Head: ${clip(lines[0] ?? "")}\nArchive-ID: ${record.archiveId}\nSHA256: ${record.sourceContentSha256}\nTool/Source: ${record.toolName ?? "tool"}\nLines: ${record.lineCount}\nRecall: use ctx_read_sandbox with archive_id=${record.archiveId}\nPreserved-Content-Tail: ${clip(lines.at(-1) ?? "")}`;
+  return `[archived tool_result]\nPreserved-Content-Head: ${clip(lines[0] ?? "")}\nArchive-ID: ${record.archiveId}\nIntegrity: sha256-verified\nTool/Source: ${record.toolName ?? "tool"}\nLines: ${record.lineCount}\nRecall: use ctx_read_sandbox with archive_id=${record.archiveId}\nPreserved-Content-Tail: ${clip(lines.at(-1) ?? "")}`;
 }

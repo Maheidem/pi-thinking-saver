@@ -257,12 +257,17 @@ function sandboxCommand(app: CommandTarget, rawArgs: string, mode: InvocationMod
   const settings = app.settings;
   const raw = rawArgs.trim();
   const args = raw.toLowerCase();
+  if (args === "on" || args === "off") {
+    const error = applyPanelSetting(app, "sandbox.enabled", args === "on" ? "true" : "false");
+    if (error) return [msg(error, "error")];
+    return [msg(`Immediate sandbox: ${settings.immediate.enabled ? "on" : "off"}`)];
+  }
   if (args === "general" || args === "read") {
     if (mode === "tui") return [{ kind: "panel", initialKey: args === "general" ? "sandbox.general" : "sandbox.read" }];
     return [msg(`${args} threshold: ${formatSize(args === "general" ? settings.immediate.generalThresholdBytes : settings.immediate.readThresholdBytes)}`)];
   }
   const match = raw.match(/^(general|read)\s+(.+)$/i);
-  if (!match) return [msg("Usage: /ctx sandbox <general|read> <size>", "error")];
+  if (!match) return [msg("Usage: /ctx sandbox <on|off|general|read> <size>", "error")];
   const kind = match[1].toLowerCase();
   const bytes = parseSize(match[2].trim());
   if (bytes === null || bytes < 1024) return [msg("Sandbox thresholds must be at least 1KB (e.g. /ctx sandbox general 10KB)", "error")];
@@ -314,6 +319,14 @@ export function dispatchCtxCommand(rawArgs: string, app: CommandTarget, mode: In
   }
 
   if (scope === "reset") {
+    if (rest !== "confirm") {
+      return [
+        msg(
+          "Reset clears ALL accumulated statistics (tool savings, thinking pruning, soft compact) in the stats ledger. This cannot be undone.\nTo proceed: /ctx reset confirm",
+          "warning",
+        ),
+      ];
+    }
     app.resetStatsLedger();
     return [msg("🗑️ Statistics reset")];
   }
@@ -345,7 +358,8 @@ export function argumentCompletions(prefix: string) {
     { value: "rollback confirm", label: "rollback confirm", description: "Restore backed-up config" },
     { value: "on", label: "on", description: "Enable all mechanisms" },
     { value: "off", label: "off", description: "Disable all mechanisms" },
-    { value: "reset", label: "reset", description: "Reset statistics" },
+    { value: "reset", label: "reset", description: "Explain statistics reset (add confirm)" },
+    { value: "reset confirm", label: "reset confirm", description: "Reset statistics (destructive)" },
     { value: "epoch-reset confirm", label: "epoch-reset confirm", description: "Confirmed wire baseline reset" },
     { value: "help", label: "help", description: "Show command help" },
   ];
@@ -374,6 +388,8 @@ export function argumentCompletions(prefix: string) {
     { value: "thinking journal", label: "thinking journal" },
   ];
   const sandbox = [
+    { value: "sandbox on", label: "sandbox on", description: "Enable the immediate sandbox" },
+    { value: "sandbox off", label: "sandbox off", description: "Disable the immediate sandbox" },
     { value: "sandbox general", label: "sandbox general", description: "Focus the general threshold" },
     { value: "sandbox read", label: "sandbox read", description: "Focus the read threshold" },
     { value: "sandbox general ", label: "sandbox general <size>" },

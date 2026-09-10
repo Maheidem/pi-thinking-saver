@@ -16,7 +16,13 @@ import type {
   ToolResultEvent,
 } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
-import { CtxPanel, type CtxPanelResult } from "./lib/ctx-panel.ts";
+import { SettingsPanel, type PanelResult } from "./ui/settings-panel.ts";
+import {
+  CTX_EXCLUDED_ADD_KEY,
+  CTX_RESET_KEY,
+  buildCtxPanelSnapshot,
+  parseExcludedRemoveKey,
+} from "./ui/ctx-snapshot.ts";
 import { createContextManagement, type ContextManagement, type Observation } from "./application.ts";
 import { argumentCompletions, applyPanelSetting, addExcludedTool, dispatchCtxCommand, removeExcludedTool } from "./commands.ts";
 import { formatSize } from "./transforms.ts";
@@ -38,7 +44,7 @@ export function observe(ctx: ExtensionContext): Observation {
     sessionId,
     lineageId,
     model: ctx.model as Observation["model"],
-    usage: usage ? { percent: usage.percent, tokens: usage.tokens, contextWindow: usage.contextWindow } : undefined,
+    usage: usage ? { percent: usage.percent ?? undefined, tokens: usage.tokens ?? undefined, contextWindow: usage.contextWindow } : undefined,
     notify: ctx.hasUI ? (text, level) => ctx.ui.notify(text, level ?? "info") : undefined,
   };
 }
@@ -94,6 +100,12 @@ export function registerContextManagement(pi: ExtensionAPI, app: ContextManageme
     name: "ctx_read_sandbox",
     label: "Read Sandboxed Content",
     description: "Read the full content of a sandboxed output or thinking journal file",
+    promptGuidelines: [
+      "When ctx_read_sandbox is available: archived tool outputs and thinking journals live in the sandbox and are integrity-verified; the pointers left in context are summaries, not the full content.",
+      "Call ctx_read_sandbox after any compaction or retirement event, or whenever your own earlier reasoning or a prior tool result is referenced but its content is missing from context.",
+      "Results are returned newest-last and bounded (2000 lines / 256KB); page with offset/limit and follow the reported nextOffset instead of re-reading from the start.",
+      "Sandboxed content is summarized context for you — do not re-run the original tool just to recover it; recall it by archive_id instead.",
+    ],
     parameters: Type.Object({
       path: Type.Optional(Type.String({ description: "Legacy path inside the archive root" })),
       archive_id: Type.Optional(Type.String({ description: "Preferred immutable archive ID" })),
@@ -137,16 +149,45 @@ async function openPanel(ctx: ExtensionCommandContext, app: ContextManagement, i
     return;
   }
 
-  const result = await ctx.ui.custom<CtxPanelResult>(
-    (tui, theme, _keybindings, done) =>
-      new CtxPanel({
+  // Arm-then-confirm state for the destructive stats reset: the first
+  // activation arms, the second performs the reset — the double-press
+  // semantics of the retired bespoke panel.
+  let resetArmed = false;
+  const activate = (key: string) => {
+    const target = app.commandTarget(observe(ctx));
+    if (key === "stats" || key === "doctor" || key === "paths") {
+      return { kind: "close" as const, action: key };
+    }
+    if (key === CTX_RESET_KEY) {
+      if (!resetArmed) {
+        resetArmed = true;
+        return { kind: "updated" as const, message: "Press r again to confirm statistics reset" };
+      }
+      resetArmed = false;
+      target.resetStatsLedger();
+      return { kind: "updated" as const, message: "Statistics ledger reset" };
+    }
+    const tool = parseExcludedRemoveKey(key);
+    if (tool !== null) {
+      removeExcludedTool(target, tool);
+      return { kind: "updated" as const, message: `Removed ${tool}` };
+    }
+    return { kind: "error" as const, message: `Unknown action: ${key}` };
+  };
+
+  const result = await ctx.ui.custom<PanelResult>(
+    (tui, theme, keybindings, done) =>
+      new SettingsPanel({
         theme,
+        keybindings,
         initialKey,
-        snapshot: () => app.panelSnapshot(observe(ctx)),
-        apply: (key, rawValue) => applyPanelSetting(app.commandTarget(observe(ctx)), key, rawValue),
-        addExcluded: (tool) => addExcludedTool(app.commandTarget(observe(ctx)), tool),
-        removeExcluded: (tool) => removeExcludedTool(app.commandTarget(observe(ctx)), tool),
-        resetStats: () => app.commandTarget(observe(ctx)).resetStatsLedger(),
+        snapshot: () => buildCtxPanelSnapshot(app.panelSnapshot(observe(ctx))),
+        apply: (key, rawValue) => {
+          const target = app.commandTarget(observe(ctx));
+          if (key === CTX_EXCLUDED_ADD_KEY) return addExcludedTool(target, rawValue);
+          return applyPanelSetting(target, key, rawValue);
+        },
+        activate,
         requestRender: () => tui.requestRender(),
         done,
       }),
@@ -156,7 +197,7 @@ async function openPanel(ctx: ExtensionCommandContext, app: ContextManagement, i
         anchor: "center",
         width: 104,
         minWidth: 62,
-        maxHeight: 26,
+        maxHeight: "90%",
         margin: 1,
       },
     },

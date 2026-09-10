@@ -97,7 +97,6 @@ const caps = {
   "reports.ts": 400,
   "config.ts": 300,
   "state.ts": 260,
-  "lib/ctx-panel.ts": 520,
 };
 for (const [name, cap] of Object.entries(caps)) {
   const text = name.includes("/") ? src(...name.split("/")) : src(name);
