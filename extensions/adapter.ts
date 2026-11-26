@@ -16,7 +16,7 @@ import type {
   ToolResultEvent,
 } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
-import { SettingsPanel, type PanelResult } from "./ui/settings-panel.ts";
+import { SettingsPanel, type PanelResult } from "@maheidem/pi-panel-kit";
 import {
   CTX_EXCLUDED_ADD_KEY,
   CTX_RESET_KEY,

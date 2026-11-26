@@ -1,5 +1,5 @@
 /**
- * Panel tests — ported to the canonical vendored SettingsPanel host.
+ * Panel tests — ported to the SettingsPanel host of @maheidem/pi-panel-kit.
  *
  * The snapshot builder (ui/ctx-snapshot.ts) maps the application's panel
  * data onto PanelSnapshot; these tests keep every user-visible capability
@@ -8,7 +8,7 @@
  * double-press reset confirm, stats/doctor/paths shortcuts, close keys,
  * width discipline, and injected keybindings.
  */
-import { SettingsPanel } from "./ui/settings-panel.js";
+import { SettingsPanel } from "@maheidem/pi-panel-kit";
 import { buildCtxPanelSnapshot, CTX_EXCLUDED_ADD_KEY, CTX_RESET_KEY } from "./ui/ctx-snapshot.js";
 import { CURSOR_MARKER, visibleWidth } from "@earendil-works/pi-tui";
 

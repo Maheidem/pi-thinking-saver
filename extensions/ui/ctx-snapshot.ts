@@ -15,7 +15,7 @@
  *     `activate` (reset keeps the old double-press confirm semantics)
  */
 import type { CtxPanelSection } from "../reports.ts";
-import type { PanelResult, PanelRow, PanelSnapshot, PanelSection, PanelShortcut } from "./settings-panel.ts";
+import type { PanelResult, PanelRow, PanelSnapshot, PanelSection, PanelShortcut } from "@maheidem/pi-panel-kit";
 
 /** The application-side snapshot (reports.ts `PanelSnapshot`). */
 export interface CtxSnapshotView {

@@ -6,14 +6,14 @@
  * /ctx panel therefore carry the version actually executing, so a stale copy
  * in this process is self-evident instead of mysterious.
  *
- * Thin wrapper over the helper in `ui/version.ts`. The package.json path is
+ * Thin wrapper over `extensionVersion` from @maheidem/pi-panel-kit. The package.json path is
  * resolved from THIS module's URL (one level up, at the package root).
  */
 
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { extensionVersion } from "./ui/version.ts";
+import { extensionVersion } from "@maheidem/pi-panel-kit";
 
 export function thinkingSaverVersion(): string {
 	return extensionVersion({

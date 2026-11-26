@@ -58,6 +58,7 @@ try {
   const typeboxRoot = packageRoot("typebox");
   linkPackage("@earendil-works/pi-tui", piTuiRoot, "@earendil-works");
   linkPackage("typebox", typeboxRoot);
+  linkPackage("@maheidem/pi-panel-kit", packageRoot("@maheidem/pi-panel-kit"), "@maheidem");
 
   const suites = ["panel.test.mjs", "soft-compact.test.mjs", "extension.test.mjs", "application.test.mjs", "lineage.test.mjs", "engagement-envelope.test.mjs", "context-v1.test.mjs", "module-boundaries.test.mjs", "parity.test.mjs"];
   for (const suite of [...suites, "concurrent-store-worker.mjs"]) copyFileSync(join(root, "tests", suite), join(build, suite));
