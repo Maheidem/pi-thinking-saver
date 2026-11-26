@@ -8,7 +8,7 @@
 import { existsSync, readdirSync } from "fs";
 import { join } from "path";
 import type { ModelDescriptor } from "./providers/profiles.ts";
-import { CONFIG_DIR, CONFIG_FILE, LOG_FILE, STATS_FILE, resolveThinkingMode, type Settings } from "./config.ts";
+import { CONFIG_DIR, CONFIG_FILE, CONFIG_PATH, LOG_FILE, STATS_FILE, resolveThinkingMode, type Settings } from "./config.ts";
 import { formatSize, formatPanelCount, formatPanelSize } from "./transforms.ts";
 import { thinkingSaverVersion } from "./version.ts";
 import type { RuntimeState } from "./state.ts";
@@ -114,7 +114,7 @@ export function pathsReport(ctx: ReportContext): string {
   const tools = ctx.journals.tools || `${join(CONFIG_DIR, `tools-${ctx.sessionId}.md`)} (created on first trim)`;
   return [
     "Context Saver paths",
-    `Config: ${CONFIG_FILE}`,
+    `Config: ${CONFIG_PATH}`,
     `Stats: ${STATS_FILE}`,
     `Thinking journal: ${thinking}`,
     `Tool journal: ${tools}`,

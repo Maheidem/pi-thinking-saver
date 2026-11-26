@@ -11,6 +11,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { createContextManagement } from "./application.js";
 import { safeKey } from "./archive/store.js";
+import { CONFIG_PATH } from "./config.js";
 import { dispatchCtxCommand, applyPanelSetting } from "./commands.js";
 
 const CONFIG_DIR = join(homedir(), ".pi", "agent", "context-saver");
@@ -176,6 +177,8 @@ check(
   /version: v\d+\.\d+\.\d+ \(loaded at session start; \/reload picks up newer installs\)/.test(statusLine),
   statusLine,
 );
+const pathsLine = dispatchCtxCommand("paths", target, "print")[0].text;
+check("paths prints CONFIG_PATH", pathsLine.includes(`Config: ${CONFIG_PATH}`) && CONFIG_PATH === join(CONFIG_DIR, "config.json"), pathsLine);
 target.settings.thinking.enabled = false;
 check(
   "stats renders the thinking-pruning disabled state as the word off",

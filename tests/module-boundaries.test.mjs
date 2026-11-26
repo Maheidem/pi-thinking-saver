@@ -41,10 +41,11 @@ check("composition root delegates to the Pi adapter", importsFrom(root, "adapter
 check("composition root performs no host registrations", !/registerCommand|registerTool|\.on\(/.test(root));
 
 // --- the Pi host dependency lives in exactly one module ------------------
-// The Pi host dependency may appear in exactly two places: the typed entry
-// point (type-only, no behaviour) and the adapter (all bindings).
+// The Pi host dependency may appear in exactly three places: the typed entry
+// point (type-only, no behaviour), the adapter (all bindings) and config.ts
+// (getAgentDir() only, for CONFIG_PATH).
 const HOST = "@earendil-works/pi-coding-agent";
-const hostAllowed = new Set(["index.ts", "adapter.ts"]);
+const hostAllowed = new Set(["index.ts", "adapter.ts", "config.ts"]);
 const hostImporters = {
   "index.ts": imports(root).includes(HOST),
   "adapter.ts": imports(adapter).includes(HOST),
@@ -65,6 +66,10 @@ const hostImporters = {
 for (const [name, usesHost] of Object.entries(hostImporters)) {
   check(`${name} host dependency is ${hostAllowed.has(name) ? "present" : "absent"}`, usesHost === hostAllowed.has(name));
 }
+check(
+  "config.ts takes only getAgentDir from the host",
+  /^import \{ getAgentDir \} from "@earendil-works\/pi-coding-agent";$/m.test(config) && config.split(HOST).length === 2,
+);
 check("entry point imports the host type-only", /^import type \{[^}]*\} from "@earendil-works\/pi-coding-agent"/m.test(root));
 check("entry point never calls host methods directly", !/pi\.\w+\(/.test(root));
 check("adapter owns the single public command", /registerCommand\(\s*"ctx"/.test(adapter));
@@ -114,5 +119,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  `PASS architecture: ${lines(root)}-line root, one host module (adapter.ts), ${Object.keys(caps).length} capped modules, per-session runtime`,
+  `PASS architecture: ${lines(root)}-line root, host bindings in adapter.ts (config.ts: getAgentDir only), ${Object.keys(caps).length} capped modules, per-session runtime`,
 );

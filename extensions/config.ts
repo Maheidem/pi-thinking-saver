@@ -1,7 +1,8 @@
 /**
  * Configuration — archive paths, defaults, load/save, rollback, normalisation.
  *
- * Host-free by contract: imports no Pi host types and registers nothing.
+ * Host-free by contract except for one import: `getAgentDir()` gives the
+ * agent dir. This module registers nothing.
  * `config.json` on disk is a flat v2 document (spec FR-029 migration
  * contract), so the nested in-memory shape below maps back to those exact
  * keys on save.
@@ -10,15 +11,16 @@
  * layer has to be recorded rather than swallowed (NFR-007).
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
-import { homedir } from "os";
 import { join } from "path";
+import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { atomicJson } from "./archive/store.ts";
 import type { ImmediateConfig } from "./policies/immediate-sandbox.ts";
 import { resolveProfile, type ModelDescriptor } from "./providers/profiles.ts";
 
 // Same directory as upstream pi-context-saver so old sandbox files stay readable.
-export const CONFIG_DIR = join(homedir(), ".pi", "agent", "context-saver");
-export const CONFIG_FILE = join(CONFIG_DIR, "config.json");
+export const CONFIG_DIR = join(getAgentDir(), "context-saver");
+export const CONFIG_PATH = join(CONFIG_DIR, "config.json");
+export const CONFIG_FILE = CONFIG_PATH;
 export const CONFIG_BACKUP_FILE = `${CONFIG_FILE}.bak`;
 export const STATS_FILE = join(CONFIG_DIR, "stats.json");
 export const LOG_FILE = join(CONFIG_DIR, "access.log");
