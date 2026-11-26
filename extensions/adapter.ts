@@ -26,6 +26,7 @@ import {
 import { createContextManagement, type ContextManagement, type Observation } from "./application.ts";
 import { argumentCompletions, applyPanelSetting, addExcludedTool, dispatchCtxCommand, removeExcludedTool } from "./commands.ts";
 import { formatSize } from "./transforms.ts";
+import { COMMAND_NAME } from "./metadata.ts";
 
 /** Extract the plain, session-scoped facts the application layer needs. Exported so host-shape drift is testable. */
 export function observe(ctx: ExtensionContext): Observation {
@@ -82,7 +83,7 @@ export function registerContextManagement(pi: ExtensionAPI, app: ContextManageme
     return { content: [{ type: "text", text: archived.pointer }] as never, details: event.details, isError: event.isError };
   });
 
-  pi.registerCommand("ctx", {
+  pi.registerCommand(COMMAND_NAME, {
     description: "Context Saver control panel, status, diagnostics, and scripting",
     getArgumentCompletions: argumentCompletions,
     handler: async (rawArgs, ctx) => {

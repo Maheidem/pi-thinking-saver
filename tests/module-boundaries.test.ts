@@ -72,7 +72,10 @@ check(
 );
 check("entry point imports the host type-only", /^import type \{[^}]*\} from "@earendil-works\/pi-coding-agent"/m.test(root));
 check("entry point never calls host methods directly", !/pi\.\w+\(/.test(root));
-check("adapter owns the single public command", /registerCommand\(\s*"ctx"/.test(adapter));
+check(
+  "adapter owns the single public command",
+  /registerCommand\(\s*COMMAND_NAME\b/.test(adapter) && /^export const COMMAND_NAME = "ctx";$/m.test(src("metadata.ts")),
+);
 check("adapter keeps ctx_read_sandbox backward compatible", adapter.includes('"ctx_read_sandbox"'));
 check("adapter composes the application service", importsFrom(adapter, "application"));
 check("adapter composes the command layer", importsFrom(adapter, "commands"));
