@@ -192,15 +192,10 @@ async function openPanel(ctx: ExtensionCommandContext, app: ContextManagement, i
         done,
       }),
     {
-      overlay: true,
-      overlayOptions: {
-        anchor: "center",
-        width: 104,
-        minWidth: 62,
-        maxHeight: "90%",
-        margin: 1,
-      },
-    },
+      // MOUNT MODEL (UX-STANDARD §4): control panels mount INLINE —
+      // no overlay options (pi-delegate dashboard pattern).
+      onCancel: () => ({ /* esc closes */ }),
+    } as unknown as Record<string, never>,
   );
 
   const target = app.commandTarget(observe(ctx));

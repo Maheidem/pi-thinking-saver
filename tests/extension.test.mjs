@@ -75,7 +75,8 @@ check("only /ctx is registered", Object.keys(commands).length === 1 && !!command
   });
   await commands.ctx.handler("", h.ctx);
   check("/ctx opens all-state panel", ["Extension", "Soft compact", "Thinking", "Immediate sandbox"].every((x) => rendered.includes(x)));
-  check("/ctx uses centered capped overlay", h.getOptions()?.overlay === true && h.getOptions()?.overlayOptions?.anchor === "center" && h.getOptions()?.overlayOptions?.width === 104);
+  // MOUNT CONTRACT (QUALITY-GATES §12): inline mount, no overlay popup.
+  check("/ctx mounts inline (no overlay)", h.getOptions()?.overlay === undefined && typeof h.getOptions()?.onCancel === "function");
   check("panel edit persisted through real adapter", cfg().softCompact.atPercent === 40);
 }
 
