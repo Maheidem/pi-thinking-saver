@@ -8,18 +8,18 @@ You are the implementation owner for the Context Management v1 hardening of the 
 Your job is to IMPLEMENT, MIGRATE, TEST, BENCHMARK, VALIDATE, AND DOCUMENT the specification—not merely review it or propose another plan.
 
 Repository root:
-/Users/maheidem/Documents/dev/management/pi-coder-management
+~/Documents/dev/management/pi-coder-management
 
 Extension root:
-/Users/maheidem/Documents/dev/management/pi-coder-management/custom-extensions/pi-thinking-saver
+~/Documents/dev/management/pi-coder-management/custom-extensions/pi-thinking-saver
 
 Normative specification package:
-/Users/maheidem/Documents/dev/management/pi-coder-management/custom-extensions/pi-thinking-saver/docs/context-management-v1
+~/Documents/dev/management/pi-coder-management/custom-extensions/pi-thinking-saver/docs/context-management-v1
 
 Read these files completely, in this order, before modifying code:
 
-1. /Users/maheidem/Documents/dev/management/pi-coder-management/AGENTS.md
-2. /Users/maheidem/.pi/agent/skills/pi-extension-builder/SKILL.md
+1. ~/Documents/dev/management/pi-coder-management/AGENTS.md
+2. ~/.pi/agent/skills/pi-extension-builder/SKILL.md
 3. Every reference required by that skill, especially:
    - references/UX-STANDARD.md
    - references/REFERENCE-ARCHITECTURE.md
