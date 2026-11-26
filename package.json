@@ -1,6 +1,6 @@
 {
   "name": "@maheidem/pi-thinking-saver",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "type": "module",
   "description": "Exact-content archival for Pi: retire provider-facing context with integrity-verified, on-demand recall and an interactive /ctx panel.",
   "keywords": [
