@@ -14,7 +14,7 @@ Exact-content archival for [Pi](https://github.com/earendil-works/pi): reduce pr
 
 The extension performs no network requests. Files are written under `~/.pi/agent/context-saver/`.
 
-## Installation
+## Install
 
 ```bash
 pi install npm:@maheidem/pi-thinking-saver
@@ -32,7 +32,15 @@ If you previously installed `pi-context-saver`, remove or disable it first so bo
 pi remove npm:pi-context-saver
 ```
 
-## TUI controls
+### Requirements
+
+- Pi coding agent. This version is tested with pi 1.6.1.
+- Node.js 18 or newer
+- TUI mode for the interactive panel; print/RPC/JSON modes retain the text and scripting interface
+
+## Usage
+
+### TUI controls
 
 The `/ctx` overlay displays every setting at once.
 
@@ -49,7 +57,7 @@ The `/ctx` overlay displays every setting at once.
 
 Numeric and size values edit inline, with their current value prefilled. Invalid input stays open with an error; valid changes are saved immediately.
 
-## One command, optional scripting
+### One command, optional scripting
 
 Only `/ctx` is registered, keeping Pi's slash-command menu uncluttered. The nested forms below are intended for scripts, print/RPC mode, or users who prefer typing. Pi provides argument completion for them.
 
@@ -92,7 +100,11 @@ Only `/ctx` is registered, keeping Pi's slash-command menu uncluttered. The nest
 
 Sizes accept bytes, `KB`, or `MB`, for example `4096`, `64KB`, or `1MB`.
 
-## Defaults
+## Configuration
+
+The settings file is `<agent dir>/context-saver/config.json`. The agent dir is `~/.pi/agent`, or the value of `PI_CODING_AGENT_DIR` when it is set. `/ctx paths` prints the full path. The `/ctx` panel and the nested commands change the file; you do not need to edit it.
+
+### Defaults
 
 | Setting | Default |
 | --- | --- |
@@ -140,13 +152,7 @@ A result is retired only when context usage reaches `at` **and** a full `batch` 
 ~/.pi/agent/context-saver/sandbox-*.txt        oversized tool output
 ```
 
-New archive pointers identify one immutable object by archive ID and SHA-256; legacy path pointers remain readable. `ctx_read_sandbox` canonicalizes paths, rejects symlink/sibling escapes, verifies structured archives, and caps responses. Exact tool output and reasoning are stored locally in plaintext under this directory with owner-only creation permissions. Retention defaults to 30 days / 1 GiB and protects archives referenced by the active wire epoch; `/ctx cleanup` previews deletion before the confirmed form applies it. Session shutdown also applies the configured policy. Diagnostics exports contain metadata/config, not archive bodies.
-
-## Requirements
-
-- Pi coding agent `0.84.0` or newer
-- Node.js 18 or newer
-- TUI mode for the interactive panel; print/RPC/JSON modes retain the text and scripting interface
+New archive pointers identify one immutable object by archive ID and SHA-256; legacy path pointers remain readable. `ctx_read_sandbox` canonicalizes paths, rejects symlink/sibling escapes, verifies structured archives, and caps responses. Exact tool output and reasoning are stored locally in plaintext under this directory with owner-only creation permissions. Retention defaults to 30 days / 2 GiB and protects archives referenced by the active wire epoch; `/ctx cleanup` previews deletion before the confirmed form applies it. Session shutdown also applies the configured policy. Diagnostics exports contain metadata/config, not archive bodies.
 
 ## Development
 
@@ -157,7 +163,9 @@ npm test
 npm pack --dry-run
 ```
 
-The test suite compiles into isolated temporary directories and uses a separate fake `HOME` per suite, so it cannot modify live Pi configuration or journals.
+`npm test` runs `tests/run.mjs`, the shared runner of `@maheidem/pi-panel-kit`. It needs Node.js 22.18 or newer. Each `tests/*.test.ts` file imports the sources in `extensions/` and runs in its own child process with a new temporary `HOME` and an allowlisted environment, so the tests cannot change the live Pi configuration or journals. `npm test` never starts a live pi.
+
+Layout: `extensions/index.ts` is the pi entry (wiring only). `extensions/adapter.ts` holds the pi bindings, `extensions/application.ts` the actions, and `extensions/config.ts` the settings and `CONFIG_PATH`.
 
 ## License
 
