@@ -9,10 +9,10 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { createContextManagement } from "./application.js";
-import { safeKey } from "./archive/store.js";
-import { CONFIG_PATH } from "./config.js";
-import { dispatchCtxCommand, applyPanelSetting } from "./commands.js";
+import { createContextManagement } from "../extensions/application.ts";
+import { safeKey } from "../extensions/archive/store.ts";
+import { CONFIG_PATH } from "../extensions/config.ts";
+import { dispatchCtxCommand, applyPanelSetting } from "../extensions/commands.ts";
 
 const CONFIG_DIR = join(homedir(), ".pi", "agent", "context-saver");
 let pass = 0;

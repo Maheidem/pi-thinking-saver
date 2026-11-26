@@ -12,7 +12,7 @@
  * multi-result sessions they are tuned for.
  */
 import assert from "node:assert/strict";
-import { selectSoftCandidates, sourceIdentity } from "./policies/soft-compact.js";
+import { selectSoftCandidates, sourceIdentity } from "../extensions/policies/soft-compact.ts";
 
 let pass = 0;
 let fail = 0;

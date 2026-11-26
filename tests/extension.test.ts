@@ -1,4 +1,4 @@
-import mod from "./index.js";
+import mod from "../extensions/index.ts";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";

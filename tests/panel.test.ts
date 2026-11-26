@@ -9,7 +9,7 @@
  * width discipline, and injected keybindings.
  */
 import { SettingsPanel } from "@maheidem/pi-panel-kit";
-import { buildCtxPanelSnapshot, CTX_EXCLUDED_ADD_KEY, CTX_RESET_KEY } from "./ui/ctx-snapshot.js";
+import { buildCtxPanelSnapshot, CTX_EXCLUDED_ADD_KEY, CTX_RESET_KEY } from "../extensions/ui/ctx-snapshot.ts";
 import { CURSOR_MARKER, visibleWidth } from "@earendil-works/pi-tui";
 
 const theme = {

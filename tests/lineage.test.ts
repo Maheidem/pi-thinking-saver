@@ -11,13 +11,13 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { observe } from "./adapter.js";
-import { sourceIdentity, selectSoftCandidates } from "./policies/soft-compact.js";
-import { appendJournal, saveStats, createRuntimeState } from "./state.js";
-import { ArchiveStore } from "./archive/store.js";
-import { planRetention } from "./archive/retention.js";
-import { resolveProfile } from "./providers/profiles.js";
-import { resolveThinkingMode } from "./config.js";
+import { observe } from "../extensions/adapter.ts";
+import { sourceIdentity, selectSoftCandidates } from "../extensions/policies/soft-compact.ts";
+import { appendJournal, saveStats, createRuntimeState } from "../extensions/state.ts";
+import { ArchiveStore } from "../extensions/archive/store.ts";
+import { planRetention } from "../extensions/archive/retention.ts";
+import { resolveProfile } from "../extensions/providers/profiles.ts";
+import { resolveThinkingMode } from "../extensions/config.ts";
 const AUTO = { thinking: { mode: "auto" } };
 
 let pass = 0;

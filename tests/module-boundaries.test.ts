@@ -6,15 +6,15 @@
  * `adapter.ts`, if the composition root starts doing work, if a module reaches
  * upward into a higher layer, or if any module grows back into a monolith.
  *
- * Assertions run against the authored TypeScript sources (copied to `src/` by
- * tests/run.mjs) because tsc elides type-only imports, which would make the
- * same checks vacuous on the compiled output.
+ * Assertions run against the authored TypeScript sources in `extensions/`,
+ * because a compiled build drops type-only imports, which would make the
+ * same checks vacuous.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const build = process.cwd();
-const src = (...parts) => readFileSync(join(build, "src", ...parts), "utf8");
+const sources = join(import.meta.dirname, "..", "extensions");
+const src = (...parts) => readFileSync(join(sources, ...parts), "utf8");
 const lines = (text) => text.trimEnd().split("\n").length;
 /** Module specifiers actually written in the source, e.g. "./config.ts". */
 const imports = (text) => [...text.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);

@@ -1,4 +1,4 @@
-import mod from "./index.js";
+import mod from "../extensions/index.ts";
 import { readFileSync, readdirSync, rmSync, existsSync, mkdirSync } from "fs";
 import { homedir } from "os";
 import { join } from "path";

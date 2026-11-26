@@ -4,11 +4,11 @@
  * adopted from delegate/tests/parity.test.ts). Catches "the panel hides a
  * command" / "the command hides the panel" drift in either direction.
  */
-import { buildCtxPanelSnapshot, CTX_EXCLUDED_ADD_KEY, CTX_EXCLUDED_REMOVE_PREFIX, CTX_RESET_KEY } from "./ui/ctx-snapshot.js";
-import { panelSnapshot, CTX_HELP } from "./reports.js";
-import { defaultSettings } from "./config.js";
-import { createRuntimeState } from "./state.js";
-import { dispatchCtxCommand } from "./commands.js";
+import { buildCtxPanelSnapshot, CTX_EXCLUDED_ADD_KEY, CTX_EXCLUDED_REMOVE_PREFIX, CTX_RESET_KEY } from "../extensions/ui/ctx-snapshot.ts";
+import { panelSnapshot, CTX_HELP } from "../extensions/reports.ts";
+import { defaultSettings } from "../extensions/config.ts";
+import { createRuntimeState } from "../extensions/state.ts";
+import { dispatchCtxCommand } from "../extensions/commands.ts";
 
 let passed = 0;
 let failed = 0;
