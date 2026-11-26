@@ -11,7 +11,7 @@ export interface ArchiveRecord {
   blockIndex?: number; isError?: boolean; mediaTypes: string[]; retirementEpoch: number;
 }
 export interface SessionManifest { schemaVersion: 1; sessionId: string; safeSessionKey: string; createdAt: string; updatedAt: string; retirementEpoch: number; records: ArchiveRecord[]; retiredSourceIdentities: string[]; thinkingFrontierRevision: number; toolFrontierRevision: number }
-export class ArchiveError extends Error { constructor(public code: string, message: string) { super(message); } }
+export class ArchiveError extends Error { code: string; constructor(code: string, message: string) { super(message); this.code = code; } }
 export const sha256 = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
 export const safeKey = (s: string) => `${s.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 64) || "session"}-${sha256(s).slice(0, 12)}`;
 export type AtomicFaultPoint = "before_temp" | "during_write" | "after_write" | "before_rename" | "after_rename" | "during_backup";
@@ -45,7 +45,9 @@ export function withManifestFileLock<T>(manifestPath: string, action: () => T): 
   try { return action(); } finally { try { unlinkSync(join(lock, "owner")); } catch {} try { rmdirSync(lock); } catch {} }
 }
 export class ArchiveStore {
-  constructor(public root: string, private inject?: FaultInjector) { mkdirSync(root, { recursive: true, mode: 0o700 }); }
+  root: string;
+  private inject?: FaultInjector;
+  constructor(root: string, inject?: FaultInjector) { this.root = root; this.inject = inject; mkdirSync(root, { recursive: true, mode: 0o700 }); }
   private dir(sessionId: string) { return join(this.root, "sessions", safeKey(sessionId)); }
   private manifestPath(sessionId: string) { return join(this.dir(sessionId), "manifest.json"); }
   private withManifestLock<T>(sessionId: string, action: () => T): T {
