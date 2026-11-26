@@ -157,12 +157,12 @@ const ctxFor = (sm) => ({ sessionManager: sm, getContextUsage: () => undefined, 
 
 // --- unknown-but-local providers are visible, not silently off ----------
 {
-  const desktop = resolveProfile({ provider: "desktop", baseUrl: "http://192.168.31.222/v1", api: "openai-completions", id: "qwen3.8-27b" });
+  const desktop = resolveProfile({ provider: "desktop", baseUrl: "http://10.0.0.2/v1", api: "openai-completions", id: "qwen3.8-27b" });
   check("a machine-named local provider reports experimental with a warning", desktop.state === "experimental" && Boolean(desktop.warning), desktop.state);
-  check("experimental still preserves thinking", resolveThinkingMode(AUTO, { provider: "desktop", baseUrl: "http://192.168.31.222/v1", api: "openai-completions", id: "qwen3.8-27b" }) === "preserve");
-  const named = resolveProfile({ provider: "llamacpp", baseUrl: "http://192.168.31.222/v1", api: "openai-completions", id: "qwen3.8-27b" });
+  check("experimental still preserves thinking", resolveThinkingMode(AUTO, { provider: "desktop", baseUrl: "http://10.0.0.2/v1", api: "openai-completions", id: "qwen3.8-27b" }) === "preserve");
+  const named = resolveProfile({ provider: "llamacpp", baseUrl: "http://10.0.0.2/v1", api: "openai-completions", id: "qwen3.8-27b" });
   check("a family-named provider validates", named.state === "validated", named.state);
-  check("family-named provider retires completed-turn thinking", resolveThinkingMode(AUTO, { provider: "llamacpp", baseUrl: "http://192.168.31.222/v1", api: "openai-completions", id: "qwen3.8-27b" }) === "pace");
+  check("family-named provider retires completed-turn thinking", resolveThinkingMode(AUTO, { provider: "llamacpp", baseUrl: "http://10.0.0.2/v1", api: "openai-completions", id: "qwen3.8-27b" }) === "pace");
   const remote = resolveProfile({ provider: "openai", baseUrl: "https://api.openai.com/v1", api: "openai-completions", id: "gpt-4o" });
   check("remote models stay unknown", remote.state === "unknown");
 }

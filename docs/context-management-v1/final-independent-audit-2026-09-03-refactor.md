@@ -210,7 +210,7 @@ once**". `grep` counts: `profile_unknown` 0, `profile_incompatible` 0, `epoch_re
 `provider + baseUrl`; measured: `omlx/qwen3.8-27b → validated (pace)` but
 `desktop/qwen3.8-27b → unknown (preserve)` and `openai-compatible/qwen3-32b → unknown`.
 `validation-results/2026-09-03-0.1.1-desktop-llama-r5-v4-context/environment.json` records
-`base_url: http://192.168.31.222` (llama-swap) and the repo's own fixture names that host
+the `base_url` of the Desktop llama-swap host and the repo's own fixture names that host
 `provider: "desktop"` (`tests/application.test.mjs:25`) — under that naming the
 `llamacpp-qwen-jinja-v1` profile never validates, so completed-turn thinking retirement stays
 off on the very endpoint cited as its validation evidence, with no user-visible signal.
