@@ -6,10 +6,8 @@
  * /ctx panel therefore carry the version actually executing, so a stale copy
  * in this process is self-evident instead of mysterious.
  *
- * Thin wrapper over the canonical helper vendored at `ui/version.ts`
- * (kit source: `skills/pi-extension-builder/assets/control-panel/…`; vendor
- * sibling: `custom-extensions/delegate/ui/version.ts`); the package.json path
- * is resolved from THIS module's URL.
+ * Thin wrapper over the helper in `ui/version.ts`. The package.json path is
+ * resolved from THIS module's URL (one level up, at the package root).
  */
 
 import * as path from "node:path";
@@ -19,6 +17,6 @@ import { extensionVersion } from "./ui/version.ts";
 
 export function thinkingSaverVersion(): string {
 	return extensionVersion({
-		packageJsonPath: path.join(path.dirname(fileURLToPath(import.meta.url)), "package.json"),
+		packageJsonPath: path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "package.json"),
 	});
 }

@@ -22,8 +22,6 @@
   },
   "files": [
     "extensions/",
-    "ui/",
-    "version.ts",
     "README.md",
     "LICENSE"
   ],
@@ -45,7 +43,7 @@
   },
   "pi": {
     "extensions": [
-      "./extensions/thinking-saver.ts"
+      "./extensions/index.ts"
     ]
   },
   "publishConfig": {

@@ -10,7 +10,7 @@ import { join } from "path";
 import type { ModelDescriptor } from "./providers/profiles.ts";
 import { CONFIG_DIR, CONFIG_FILE, LOG_FILE, STATS_FILE, resolveThinkingMode, type Settings } from "./config.ts";
 import { formatSize, formatPanelCount, formatPanelSize } from "./transforms.ts";
-import { thinkingSaverVersion } from "../version.ts";
+import { thinkingSaverVersion } from "./version.ts";
 import type { RuntimeState } from "./state.ts";
 
 /** Panel row/section data types produced by reports.ts (`panelSections`,

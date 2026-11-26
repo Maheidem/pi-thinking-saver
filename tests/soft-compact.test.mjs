@@ -1,4 +1,4 @@
-import mod from "./thinking-saver.js";
+import mod from "./index.js";
 import { readFileSync, readdirSync, rmSync, existsSync, mkdirSync } from "fs";
 import { homedir } from "os";
 import { join } from "path";

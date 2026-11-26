@@ -25,7 +25,7 @@ const check = (name, ok, detail = "") => {
   if (!ok) failures.push(`${name}${detail ? ` — ${detail}` : ""}`);
 };
 
-const root = src("thinking-saver.ts");
+const root = src("index.ts");
 const adapter = src("adapter.ts");
 const application = src("application.ts");
 const commands = src("commands.ts");
@@ -44,9 +44,9 @@ check("composition root performs no host registrations", !/registerCommand|regis
 // The Pi host dependency may appear in exactly two places: the typed entry
 // point (type-only, no behaviour) and the adapter (all bindings).
 const HOST = "@earendil-works/pi-coding-agent";
-const hostAllowed = new Set(["thinking-saver.ts", "adapter.ts"]);
+const hostAllowed = new Set(["index.ts", "adapter.ts"]);
 const hostImporters = {
-  "thinking-saver.ts": imports(root).includes(HOST),
+  "index.ts": imports(root).includes(HOST),
   "adapter.ts": imports(adapter).includes(HOST),
   "application.ts": imports(application).includes(HOST),
   "commands.ts": imports(commands).includes(HOST),
@@ -89,7 +89,7 @@ check("config/state do not import higher layers", !importsFrom(config, "applicat
 
 // --- no monoliths again --------------------------------------------------
 const caps = {
-  "thinking-saver.ts": 25,
+  "index.ts": 25,
   "adapter.ts": 220,
   "application.ts": 400,
   "commands.ts": 450,

@@ -51,24 +51,8 @@ try {
   // reads it from package.json at runtime (see version.ts / ui/version.ts).
   const pkgVersion = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version ?? "0.0.0";
   writeFileSync(join(build, "package.json"), JSON.stringify({ type: "module", version: pkgVersion }, null, 2) + "\n");
-
-  // The version-provenance wrapper (`version.ts`) lives at the package root,
-  // so tsc infers rootDir=. and nests the compiled modules under
-  // build/extensions/. Re-flatten to the historical flat layout the test
-  // suites import from, and repoint the single ../version.js cross-boundary
-  // import (extensions/reports.ts → package root) accordingly.
-  for (const entry of readdirSync(join(build, "extensions"))) {
-    const source = join(build, "extensions", entry);
-    if (entry.endsWith(".js")) {
-      let text = readFileSync(source, "utf8");
-      text = text.replaceAll('"../version.js"', '"./version.js"');
-      writeFileSync(join(build, entry), text);
-    } else {
-      cpSync(source, join(build, entry), { recursive: true });
-      rmSync(source, { recursive: true, force: true });
-    }
-  }
-  rmSync(join(build, "extensions"), { recursive: true, force: true });
+  // extensions/version.ts reads the package.json one level above its folder.
+  writeFileSync(join(temp, "package.json"), JSON.stringify({ type: "module", version: pkgVersion }, null, 2) + "\n");
 
   const piTuiRoot = packageRoot("@earendil-works/pi-tui");
   const typeboxRoot = packageRoot("typebox");
