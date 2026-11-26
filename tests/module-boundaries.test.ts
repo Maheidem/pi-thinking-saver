@@ -1,3 +1,4 @@
+// @ts-nocheck -- this file was an untyped .mjs script. Its logic is kept as is; add types before you remove this line.
 /**
  * Architecture boundary suite.
  *

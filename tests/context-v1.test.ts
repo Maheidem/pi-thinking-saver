@@ -1,3 +1,4 @@
+// @ts-nocheck -- this file was an untyped .mjs script. Its logic is kept as is; add types before you remove this line.
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, symlinkSync, chmodSync, statSync, renameSync, rmSync } from "node:fs";
 import { spawn } from "node:child_process";

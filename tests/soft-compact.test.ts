@@ -1,3 +1,4 @@
+// @ts-nocheck -- this file was an untyped .mjs script. Its logic is kept as is; add types before you remove this line.
 import mod from "../extensions/index.ts";
 import { readFileSync, readdirSync, rmSync, existsSync, mkdirSync } from "fs";
 import { homedir } from "os";
