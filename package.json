@@ -18,8 +18,7 @@
   "author": "maheidem",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Maheidem/pi-coder-management.git",
-    "directory": "custom-extensions/pi-thinking-saver"
+    "url": "git+https://github.com/Maheidem/pi-thinking-saver.git"
   },
   "files": [
     "extensions/",
